@@ -1,0 +1,38 @@
+version: 2
+
+sources:
+  - name: raw_weather_data
+    database: postgres_db
+    description: "Raw hourly meteorological data ingested from Open-Meteo via dlt."
+    schema: raw_weather_data
+    tables:
+      - name: hourly_weather
+        description: "Hourly weather observations across renewable energy sites in Vietnam."
+        columns:
+          - name: site_name
+            description: "Name of the renewable energy plant or site."
+            tests:
+              - not_null
+          - name: region
+            description: "Geographic region in Vietnam (e.g., Mekong Delta, South Central)."
+          - name: latitude
+            description: "Site latitude in decimal degrees."
+          - name: longitude
+            description: "Site longitude in decimal degrees."
+          - name: timestamp
+            description: "UTC observation timestamp."
+            tests:
+              - not_null
+          - name: shortwave_radiation
+            description: "Global horizontal solar irradiance (W/m²)."
+            tests:
+              - not_negative:
+                  config:
+                    severity: warn
+          - name: wind_speed_10m
+            description: "Wind speed at 10 meters above ground (m/s)."
+            tests:
+              - not_negative:
+                  config:
+                    severity: warn
+

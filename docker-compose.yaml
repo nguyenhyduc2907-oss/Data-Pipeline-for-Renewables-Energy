@@ -1,0 +1,126 @@
+services:
+  db:
+    container_name: postgres
+    image: postgres:16.15
+    env_file:
+      - .env
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB} 
+    volumes:
+      - ./postgres/data:/var/lib/postgresql/data
+    healthcheck:
+      # The healthcheck command checks if the PostgreSQL server is ready to accept connections.
+      # Because other services may depend on the database being ready, this healthcheck ensures that the database is fully initialized before other services attempt to connect to it.
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      # "CMD-SHELL" tells Docker to run your healthcheck command inside the container's default Linux shell (/bin/sh -c) 
+      # rather than executing the binary directly.
+      # $$ is an escape sequence that tells the parser: 
+      # "Do not replace this now—turn $$ into a literal single $ and pass it into the container."
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - energy_network
+  
+  pgadmin:
+    container_name: pgadmin
+    image: dpage/pgadmin4:latest
+    env_file:
+      - .env
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - energy_network
+  
+  af:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.airflow
+    container_name: airflow_container
+    env_file:
+      - .env
+    ports:
+      - "8000:8080"
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@db:5432/airflow_db
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./src:/opt/airflow/src
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      - "956" # Verify your Arch host GID with: stat -c '%g' /var/run/docker.sock
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      bash -c "airflow db migrate && airflow standalone"
+    networks:
+      - energy_network
+
+  dbt:
+    container_name: dbt
+    image: ghcr.io/dbt-labs/dbt-postgres:1.9.latest
+    volumes:
+      - ./dbt/my_energy_project:/usr/app
+      - ./dbt:/root/.dbt
+    working_dir: /usr/app
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - energy_network
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["dbt build && dbt docs generate"]
+
+  dbt-docs:
+    container_name: dbt_docs
+    image: ghcr.io/dbt-labs/dbt-postgres:1.9.latest
+    volumes:
+      - ./dbt/my_energy_project:/usr/app
+      - ./.dbt:/root/.dbt
+    working_dir: /usr/app
+    ports:
+      - "8081:8080"
+    depends_on:
+      dbt:
+        condition: service_completed_successfully
+    networks:
+      - energy_network
+    command: docs serve --port 8080 --host 0.0.0.0
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dashboard
+    container_name: energy_dashboard
+    env_file:
+      - .env
+    ports:
+      - "8501:8501"
+    depends_on:
+      db:
+        condition: service_healthy
+      dbt:
+        condition: service_completed_successfully
+    networks:
+      - energy_network
+
+networks:
+  energy_network:
+    driver: bridge
+
+volumes:
+  pgadmin_data:

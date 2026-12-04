@@ -1,0 +1,44 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv/
+
+# Secrets & local profiles
+.env
+profiles.yml
+.dbt/profiles.yml
+
+# Local notes & Markdown files (except README.md)
+*.md
+!README.md
+note*
+[Nn][Oo][Tt][Ee]*
+
+# Local images & screenshots
+*.png
+*.jpg
+*.jpeg
+*.webp
+
+# Docker & Database runtime volumes
+postgres/
+airflow/logs/
+airflow/*.pid
+airflow/*.cfg
+airflow/simple_auth_manager_passwords.json.generated
+
+# dbt build artifacts & packages
+dbt/**/target/
+dbt/**/logs/
+dbt/**/dbt_packages/
+
+# Caches & editor settings
+.cache/
+**/.cache/
+.vscode/

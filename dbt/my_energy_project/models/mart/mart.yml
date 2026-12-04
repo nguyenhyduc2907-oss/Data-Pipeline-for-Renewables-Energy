@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: fct_renewable_generation
+    description: "Hourly renewable energy capacity factors calculated from weather telemetry."
+    columns:
+      - name: weather_reading_id
+        description: "Primary key matching stg_weather_hourly."
+        tests:
+          - unique
+          - not_null
+      - name: solar_cf
+        description: "Simulated solar PV capacity factor (0.0 to 1.0)."
+        tests:
+          - not_null
+          - not_negative
+      - name: wind_cf
+        description: "Simulated wind turbine capacity factor (0.0 to 1.0)."
+        tests:
+          - not_null
+          - not_negative
+
+  - name: dim_site_summary
+    description: "Aggregated site-level renewable potential summary for dashboarding and PyPSA inputs."
+    columns:
+      - name: site_name
+        description: "Unique name of the renewable site."
+        tests:
+          - unique
+          - not_null

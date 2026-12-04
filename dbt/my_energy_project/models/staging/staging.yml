@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: stg_weather_hourly
+    description: "Cleaned, deduplicated hourly weather readings stripped of dlt metadata columns."
+    columns:
+      - name: weather_reading_id
+        description: "Surrogate primary key generated from site_name and observed_at."
+        tests:
+          - unique
+          - not_null
+      - name: site_name
+        tests:
+          - not_null
+      - name: observed_at
+        tests:
+          - not_null
+      - name: solar_irradiance_wm2
+        tests:
+          - not_negative
+      - name: wind_speed_ms
+        tests:
+          - not_negative
+
